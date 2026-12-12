@@ -4,13 +4,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from fastapi.testclient import TestClient
 from victormodem_hub.at import AtEngine
-from victormodem_hub.config import Config, load
+from victormodem_hub.config import Config, ConfigError, load, validate
 from victormodem_hub.service import Hub
 from victormodem_hub.uart_link import UartLink
 from victormodem_hub.app import create_app
 from fake_modem import FakeModem
 
-TOKEN = "t0k"
+TOKEN = "t0k-0123456789abcdef"
 
 @pytest.fixture
 def cfg(tmp_path):
@@ -109,7 +109,7 @@ def test_uart_link(cfg):
     async def t():
         fm, at, hub, _ = await mk(cfg)
         p = Pipe(); link = UartLink(p, hub); link.start()
-        p.inq.put_nowait(b'{"type":"ping"}\n{"id":7,"token":"t0k","cmd":"dial","num')
+        p.inq.put_nowait(b'{"type":"ping"}\n{"id":7,"token":"' + TOKEN.encode() + b'","cmd":"dial","num')
         p.inq.put_nowait(b'ber":"+15551112222"}\nnot json\n')
         fm.urc("RING")
         for _ in range(100):
@@ -141,4 +141,30 @@ def test_rest_and_ws(cfg):
 def test_config_load(tmp_path):
     p = tmp_path / "c.toml"; p.write_text('token="abc"\nesp_baud=115200\nfoo=1\n')
     c = load(str(p)); assert c.token == "abc" and c.esp_baud == 115200 and c.extra == {"foo": 1}
-    assert load(str(tmp_path / "missing.toml")).token == "change-this-token"
+    assert load(str(tmp_path / "missing.toml")).token == ""
+
+@pytest.mark.parametrize("bad", ["", "change-this-token", "generate-with: openssl rand -hex 24", "short-token"])
+def test_refuses_missing_published_or_short_token(tmp_path, bad):
+    c = Config(token=bad, state_dir=str(tmp_path), esp_enabled=False)
+    with pytest.raises(ConfigError):
+        validate(c)
+    with pytest.raises(ConfigError):
+        create_app(c, at_transport=FakeModem())
+
+def test_missing_config_file_is_refused(tmp_path):
+    with pytest.raises(ConfigError):
+        validate(load(str(tmp_path / "missing.toml")))
+
+def test_protocol_rejects_non_string_and_non_ascii_tokens(cfg):
+    async def t():
+        fm, at, hub, _ = await mk(cfg)
+        for tok in (None, 123, ["x"], "wrong", "tök"):
+            r = await hub.handle({"id": 1, "token": tok, "cmd": "status"})
+            assert r["result"]["error"] == "unauthorized"
+        await at.stop()
+    run(t())
+
+def test_rest_rejects_non_ascii_header(cfg):
+    app = create_app(cfg, at_transport=FakeModem())
+    with TestClient(app) as c:
+        assert c.get("/api/status", headers={"Authorization": "Bearer tök".encode("latin-1")}).status_code == 401

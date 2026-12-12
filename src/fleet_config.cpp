@@ -36,6 +36,7 @@ static const size_t NKEYS = sizeof(KEYS) / sizeof(KEYS[0]);
 static String   sVal[NKEYS];
 static uint32_t uVal[NKEYS];
 static bool     provisioned = false;
+static bool     apPassSet = false;
 static uint32_t bootMs = 0;
 static String   line;
 
@@ -49,6 +50,7 @@ void cfg_begin() {
     else uVal[i] = p.isKey(KEYS[i].name) ? p.getUInt(KEYS[i].name) : KEYS[i].defU;
   }
   provisioned = p.isKey("api_token");
+  apPassSet = p.isKey("ap_pass");
   p.end();
 }
 const char* cfg_ap_ssid()   { return s("ap_ssid"); }
@@ -59,6 +61,16 @@ const char* cfg_apn_user()  { return s("apn_user"); }
 const char* cfg_apn_pass()  { return s("apn_pass"); }
 uint32_t cfg_hub_baud()     { int i = idx("hub_baud"); return i < 0 ? HUB_BAUD : uVal[i]; }
 bool cfg_provisioned()      { return provisioned; }
+bool cfg_ap_pass_set()      { return apPassSet; }
+
+// Compares every byte of the stored token whatever the input, so timing reveals at most the length.
+bool cfg_token_matches(const char* given) {
+  const char* want = cfg_api_token();
+  size_t a = given ? strlen(given) : 0, b = strlen(want);
+  uint8_t diff = (a != b) ? 1 : 0;
+  for (size_t i = 0; i < b; i++) diff |= (uint8_t)((i < a ? given[i] : 0) ^ want[i]);
+  return diff == 0 && b > 0;
+}
 
 static void send(JsonDocument& d) { serializeJson(d, Serial); Serial.print('\n'); }
 static void fail(const String& e) { JsonDocument d; d["v"] = 1; d["ok"] = false; d["err"] = e; send(d); }

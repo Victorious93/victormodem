@@ -1,5 +1,5 @@
 # /etc/victormodem/config.toml  (chmod 600, owner victormodem)
-token = "generate-with: openssl rand -hex 24"
+token = "generate-with: openssl rand -hex 24"   # install.sh replaces this; the hub refuses this value and anything under 16 chars
 at_port = "auto"            # or e.g. "/dev/ttyUSB2" (SIM8262A AT port; udev symlink recommended)
 at_baud = 115200
 esp_uart = "/dev/ttyAMA0"   # Pi 5 GPIO14/15; add "dtparam=uart0=on" to /boot/firmware/config.txt

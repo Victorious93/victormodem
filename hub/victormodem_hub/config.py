@@ -3,10 +3,16 @@ import os, tomllib
 from dataclasses import dataclass, field
 
 DEFAULT_PATH = "/etc/victormodem/config.toml"
+MIN_TOKEN_LEN = 16
+# Tokens that are published in this repository and must never be accepted.
+KNOWN_TOKENS = frozenset({"change-this-token", "generate-with: openssl rand -hex 24"})
+
+class ConfigError(ValueError):
+    """The configuration is unsafe to run with."""
 
 @dataclass
 class Config:
-    token: str = "change-this-token"
+    token: str = ""                  # no default: the hub refuses to start without a real token
     at_port: str = "auto"            # "auto" = probe /dev/ttyUSB* for an AT responder
     at_baud: int = 115200
     esp_uart: str = "/dev/ttyAMA0"   # Pi 5 GPIO14/15 (enable_uart=1, dtoverlay=uart0)
@@ -27,3 +33,13 @@ def load(path: str | None = None) -> Config:
         raw = tomllib.load(f)
     known = {k: raw.pop(k) for k in list(raw) if k in Config.__dataclass_fields__}
     return Config(**known, extra=raw)
+
+def validate(cfg: Config) -> None:
+    """Refuse a missing, short or published token, so a fresh hub never answers to a known secret."""
+    t = cfg.token or ""
+    if not t:
+        raise ConfigError(f"no token set: add token = \"...\" to {DEFAULT_PATH} (e.g. openssl rand -hex 24)")
+    if t in KNOWN_TOKENS:
+        raise ConfigError("token is the published example value: replace it (e.g. openssl rand -hex 24)")
+    if len(t) < MIN_TOKEN_LEN:
+        raise ConfigError(f"token is shorter than {MIN_TOKEN_LEN} characters")

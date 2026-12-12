@@ -3,9 +3,20 @@
 #include "config.h"
 #include "fleet_config.h"
 
-void api_broadcast(const String& json) { ble_notify(json); wifi_broadcast(json); }
+// Until an api_token is provisioned over USB, the box answers nothing and pushes no events (calls, SMS bodies):
+// the compiled-in defaults in config.h are public, so they must never unlock the phone line.
+void api_broadcast(const String& json) {
+  if (!cfg_provisioned()) return;
+  ble_notify(json); wifi_broadcast(json);
+}
 
 void api_handle(const String& in, ReplyFn r) {
+  if (!cfg_provisioned()) {
+    JsonDocument d;
+    int id = deserializeJson(d, in) ? 0 : (d["id"] | 0);
+    return r("{\"type\":\"response\",\"id\":" + String(id) +
+             ",\"result\":{\"ok\":false,\"error\":\"not provisioned: set api_token over USB\"}}");
+  }
 #ifdef VM_MODE_BRIDGE
   hub_forward(in, r);   // the Pi hub validates the token and runs the command
 #else
@@ -15,7 +26,7 @@ void api_handle(const String& in, ReplyFn r) {
   String cmd = d["cmd"] | "";
   ReplyFn wrap = [r, id](const String& body) {
     r("{\"type\":\"response\",\"id\":" + String(id) + ",\"result\":" + body + "}"); };
-  if (String(d["token"] | "") != cfg_api_token()) return wrap("{\"ok\":false,\"error\":\"unauthorized\"}");
+  if (!cfg_token_matches(d["token"] | "")) return wrap("{\"ok\":false,\"error\":\"unauthorized\"}");
   if      (cmd == "dial")     voice_dial(d["number"] | "", wrap);
   else if (cmd == "answer")   voice_answer(wrap);
   else if (cmd == "hangup")   voice_hangup(wrap);
