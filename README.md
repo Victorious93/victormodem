@@ -72,7 +72,7 @@ The ESP32 in bridge mode re-numbers each request id, forwards it to the hub unch
 UART wiring (both sides are 3.3 V, so no level shifter): ESP GPIO17 TX -> Pi **GPIO15 RXD (pin 10)**, ESP GPIO18 RX <- Pi **GPIO14 TXD (pin 8)**, GND <-> GND (pin 6). Don't connect the 5 V rails. On the Pi, add `dtparam=uart0=on` to `/boot/firmware/config.txt` and disable the serial console (`raspi-config` > Interface > Serial: login shell **No**, hardware **Yes**). The port is `/dev/ttyAMA0`.
 
 ### Hub (`hub/`)
-Python 3.11+, FastAPI, pyserial. Config is at `/etc/victormodem/config.toml` (see `hub/deploy/config.toml.example`), state (SMS log `sms.jsonl`) at `/var/lib/victormodem`, systemd unit `hub/deploy/victormodem-hub.service`, installer `hub/deploy/install.sh`.
+Python 3.11+, FastAPI, pyserial. Config is at `/etc/victormodem/config.toml` (see `hub/deploy/config.toml.example`). The hub **refuses to start** without a token, with the published example token, or with a token shorter than 16 characters; `install.sh` writes a random one on first install. State (SMS log `sms.jsonl`) at `/var/lib/victormodem`, systemd unit `hub/deploy/victormodem-hub.service`, installer `hub/deploy/install.sh`.
 - AT engine: one command in flight, URC dispatch (RING, +CLIP, +CMTI, NO CARRIER, VOICE CALL), `> ` prompt for CMGS, timeouts with recovery. `at_port = "auto"` probes `/dev/ttyUSB*` for a port that answers `AT`.
 - REST (header `Authorization: Bearer <token>`): `GET /api/status`, `POST /api/call/dial|answer|hangup`, `GET /api/calls`, `POST /api/sms`, `GET /api/sms[?filter=]`, `GET|DELETE /api/sms/{i}`, `POST /api/data/up|down`, `POST /api` (generic JSON protocol). WebSocket: `/ws?token=...` (requests + pushed events). `GET /healthz` needs no auth.
 - Data: `data_backend = "modemmanager"` (`mmcli --simple-connect`, QMI/MBIM) or `"rndis"` (`AT$QCRMCALL`).
@@ -130,7 +130,7 @@ pio run -e tsim7600_4g -t upload          # 4G on LilyGO T-SIM7600G-H
 pio run -e esp32s3_direct4g -t upload     # 4G, S3 wired to a SIM7600 module
 ```
 `tsim7600_4g` uses the LilyGO pin map (TX27/RX26/PWRKEY4/RI33/FLIGHT25). Check it against your board revision.
-Before use, change `WIFI_AP_PASS`, `API_TOKEN` and `DEFAULT_APN` in `include/config.h`.
+Before use, provision the box over USB (see *Fleet USB provisioning*): until an `api_token` is set, the firmware answers every command with `not provisioned` and pushes no events, and the Wi-Fi access point stays off until both `api_token` and `ap_pass` are set and the board is rebooted. The `WIFI_AP_PASS` and `API_TOKEN` values in `include/config.h` are public placeholders and never unlock the box. Set `DEFAULT_APN` (or provision `apn`) for your carrier.
 
 ## Roadmap
 1. **Audio path.** Today, call audio goes to the modem's own analog/PCM audio pins (handset or speaker). Next is the modem PCM/I2S feeding the ESP32-S3 I2S, then streaming to the phone (BLE has too little bandwidth for good audio, so use Wi-Fi with Opus or G.711 over WS/RTP). The alternative is a Bluetooth Classic HFP module, since the S3 has no BR/EDR.
@@ -178,7 +178,7 @@ SIM8262A modules get hot under sustained 5G data (heat-pad the module to the HAT
 3. **Visible / Total Wireless may refuse the device IMEI** (non-phone/module IMEI not in their compatibility database, or an IMEI unlock check). We will **not** change or spoof the IMEI. If activation fails, ask the carrier, or use a plan that supports IoT/hotspot modules.
 4. Untested on hardware: SIM8262A USB port layout (which ttyUSB is AT), `AT$QCRMCALL` RNDIS usage, and `AT+C5GREG` availability depend on firmware. The hub probes and fails soft.
 5. SMS is GSM 7-bit text mode only (no UCS2/emoji or concatenation yet), and the bridge's BLE notify throughput is limited (~180 B chunks).
-6. Security: one shared token, Wi-Fi AP with WPA2 PSK, and a plain-HTTP hub API. Put the hub on a trusted LAN or behind TLS, and change every default in `config.h` and `config.toml`.
+6. Security: one shared token, Wi-Fi AP with WPA2 PSK, BLE without pairing (the token crosses BLE in clear text), and a plain-HTTP hub API. Put the hub on a trusted LAN or behind TLS. An unprovisioned box and a hub without a real token refuse to work rather than fall back to the published defaults.
 
 ## Fleet USB provisioning (contract v1)
 
@@ -186,7 +186,7 @@ SIM8262A modules get hot under sustained 5G data (heat-pad the module to the HAT
 
 JSON lines over the USB serial port at 115200 baud (native USB CDC on the ESP32-S3 envs, UART0 / the CH9102 bridge on `tsim7600_4g`). Each object is one line ending in `\n`. Firmware log/debug lines never start with `{`, and modem events are printed as `event: {...}`. Hosts should ignore any line that doesn't start with `{`.
 
-Commands are accepted **for the first 10 s after boot**, or **at any time while the device is unprovisioned** (no `api_token` in NVS). Values live in Preferences/NVS namespace `fleet` and override the `include/config.h` defaults at runtime.
+Commands are accepted **for the first 10 s after boot**, or **at any time while the device is unprovisioned** (no `api_token` in NVS). While unprovisioned, the phone protocol (BLE and Wi-Fi) refuses every command and sends no events; the Wi-Fi AP starts only after `api_token` and `ap_pass` are both provisioned and the board reboots. Values live in Preferences/NVS namespace `fleet` and override the `include/config.h` defaults at runtime.
 
 | cmd | request | reply |
 |---|---|---|
