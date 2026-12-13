@@ -8,8 +8,17 @@
 
 static WebServer http(80);
 static WebSocketsServer ws(81);
+static bool started = false;
 
 void wifi_begin() {
+  // No access point until both the token and the AP password were provisioned: the config.h defaults are public,
+  // and anyone on the AP receives pushed events. Provisioning takes effect after a reboot.
+  if (!cfg_provisioned() || !cfg_ap_pass_set()) {
+    WiFi.mode(WIFI_OFF);
+    Serial.println("Wi-Fi AP off: provision api_token and ap_pass over USB, then reboot");
+    return;
+  }
+  started = true;
   WiFi.mode(WIFI_AP);
   WiFi.softAP(cfg_ap_ssid(), cfg_ap_pass());
   http.on("/", [](){ http.send(200, "text/plain", "VictorModem API. POST JSON to /api, events on ws://192.168.4.1:81/"); });
@@ -27,5 +36,5 @@ void wifi_begin() {
     }
   });
 }
-void wifi_loop() { http.handleClient(); ws.loop(); }
-void wifi_broadcast(const String& s) { String m = s; ws.broadcastTXT(m); }
+void wifi_loop() { if (!started) return; http.handleClient(); ws.loop(); }
+void wifi_broadcast(const String& s) { if (!started) return; String m = s; ws.broadcastTXT(m); }

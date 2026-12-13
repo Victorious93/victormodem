@@ -9,3 +9,8 @@ test = ["pytest>=8", "httpx>=0.27"]
 victormodem-hub = "victormodem_hub.__main__:main"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools]
+packages = ["victormodem_hub"]   # deploy/ and tests/ are not packages
