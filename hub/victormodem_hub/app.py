@@ -18,6 +18,7 @@ class DataReq(BaseModel): apn: str | None = None
 
 def create_app(cfg=None, at_transport=None, uart_transport=None) -> FastAPI:
     cfg = cfg or cfgmod.load()
+    cfgmod.validate(cfg)   # never serve with a missing, short or published token
     state: dict = {}
 
     @contextlib.asynccontextmanager
@@ -43,7 +44,7 @@ def create_app(cfg=None, at_transport=None, uart_transport=None) -> FastAPI:
     app = FastAPI(title="VictorModem hub", version="0.1.0", lifespan=lifespan)
 
     def auth(authorization: str = Header(default="")) -> Hub:
-        if not hmac.compare_digest(authorization, f"Bearer {cfg.token}"):
+        if not hmac.compare_digest(authorization.encode(), f"Bearer {cfg.token}".encode()):
             raise HTTPException(401, "unauthorized")
         return state["hub"]
 
@@ -76,7 +77,7 @@ def create_app(cfg=None, at_transport=None, uart_transport=None) -> FastAPI:
 
     @app.websocket("/ws")
     async def ws(sock: WebSocket, token: str = ""):
-        if not hmac.compare_digest(token, cfg.token):
+        if not hmac.compare_digest(token.encode(), cfg.token.encode()):
             await sock.close(code=4401); return
         await sock.accept()
         hub: Hub = state["hub"]; q: asyncio.Queue = asyncio.Queue(maxsize=256)

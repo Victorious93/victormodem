@@ -1,5 +1,6 @@
 """Phone-line services on top of AtEngine; shared JSON protocol (same as ESP32 firmware v0)."""
 from __future__ import annotations
+import hmac
 import asyncio, json, logging, re, shutil, subprocess, time
 from pathlib import Path
 from typing import Any, Callable
@@ -158,7 +159,8 @@ class Hub:
     # ---- protocol router (shared by REST /api, WebSocket and the ESP32 UART link) ----
     async def handle(self, req: dict) -> dict:
         rid = req.get("id", 0)
-        if req.get("token") != self.cfg.token:
+        tok = req.get("token")
+        if not isinstance(tok, str) or not hmac.compare_digest(tok.encode(), self.cfg.token.encode()):
             return {"type": "response", "id": rid, "result": {"ok": False, "error": "unauthorized"}}
         c = req.get("cmd", "")
         table = {
