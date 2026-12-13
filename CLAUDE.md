@@ -46,6 +46,9 @@ cd android && ./gradlew assembleDebug     # companion app
 
 ## Known gaps (found 2026-12-12)
 
+Draft PR #7 fixes the first item, the token compare, the missing CI and a build that no longer compiled
+(unpinned PlatformIO platform). Update this list when it merges.
+
 - **Default credentials work until a device is provisioned.** `include/config.h` compiles in `WIFI_AP_PASS
   "changeme123"` and `API_TOKEN "change-this-token"`, and `cfg_api_token()` falls back to them when NVS has no
   token. Because the repo is public, anyone in Wi-Fi or BLE range of an unprovisioned box can join its access point
