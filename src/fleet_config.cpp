@@ -23,6 +23,7 @@ static const KeyDef KEYS[] = {
   {"ap_ssid",   K_STR, 1, 32,  false, WIFI_AP_SSID, 0},
   {"ap_pass",   K_STR, 8, 63,  true,  WIFI_AP_PASS, 0},
   {"api_token", K_STR, 16, 128, true, API_TOKEN, 0},
+  {"ble_pin",   K_U32, 0, 999999, true, "", 0},   // BLE pairing passkey; BLE stays off until it is set
 #ifdef VM_HAS_APN
   {"apn",       K_STR, 0, 63,  false, DEFAULT_APN, 0},
   {"apn_user",  K_STR, 0, 63,  false, "", 0},
@@ -37,6 +38,7 @@ static String   sVal[NKEYS];
 static uint32_t uVal[NKEYS];
 static bool     provisioned = false;
 static bool     apPassSet = false;
+static bool     blePinSet = false;
 static uint32_t bootMs = 0;
 static String   line;
 
@@ -51,6 +53,7 @@ void cfg_begin() {
   }
   provisioned = p.isKey("api_token");
   apPassSet = p.isKey("ap_pass");
+  blePinSet = p.isKey("ble_pin");
   p.end();
 }
 const char* cfg_ap_ssid()   { return s("ap_ssid"); }
@@ -62,6 +65,8 @@ const char* cfg_apn_pass()  { return s("apn_pass"); }
 uint32_t cfg_hub_baud()     { int i = idx("hub_baud"); return i < 0 ? HUB_BAUD : uVal[i]; }
 bool cfg_provisioned()      { return provisioned; }
 bool cfg_ap_pass_set()      { return apPassSet; }
+bool cfg_ble_pin_set()      { return blePinSet; }
+uint32_t cfg_ble_pin()      { int i = idx("ble_pin"); return i < 0 ? 0 : uVal[i]; }
 
 // Compares every byte of the stored token whatever the input, so timing reveals at most the length.
 bool cfg_token_matches(const char* given) {

@@ -20,6 +20,8 @@ const char* cfg_apn_pass();
 uint32_t    cfg_hub_baud();
 bool        cfg_provisioned();        // api_token present in NVS
 bool        cfg_ap_pass_set();        // ap_pass present in NVS (the Wi-Fi AP stays off without it)
+bool        cfg_ble_pin_set();        // ble_pin present in NVS (BLE stays off without it)
+uint32_t    cfg_ble_pin();            // 6-digit BLE pairing passkey (0-999999)
 bool        cfg_token_matches(const char* given);  // constant-time compare with api_token
 
 void prov_begin();                    // record boot time

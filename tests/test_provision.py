@@ -5,7 +5,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import vm_provision as vp
 
 KEYS = {"ap_ssid": ("s", 1, 32, False), "ap_pass": ("s", 8, 63, True), "api_token": ("s", 16, 128, True),
-        "apn": ("s", 0, 63, False), "apn_user": ("s", 0, 63, False), "apn_pass": ("s", 0, 63, True)}
+        "apn": ("s", 0, 63, False), "apn_user": ("s", 0, 63, False), "apn_pass": ("s", 0, 63, True),
+        "ble_pin": ("u", 0, 999999, True)}
 
 class FakeDevice:
     def __init__(self): self.nvs, self.out = {}, io.BytesIO(); self.log("[I] boot log")
@@ -22,8 +23,11 @@ class FakeDevice:
             cfg = r.get("cfg")
             for k, v in cfg.items():
                 if k not in KEYS: return self.reply({"v": 1, "ok": False, "err": "unknown key: " + k})
-                _, lo, hi, _ = KEYS[k]
-                if not isinstance(v, str) or not lo <= len(v) <= hi:
+                t, lo, hi, _ = KEYS[k]
+                if t == "u":
+                    if not isinstance(v, int) or isinstance(v, bool) or not lo <= v <= hi:
+                        return self.reply({"v": 1, "ok": False, "err": f"{k}: must be {lo}-{hi}"})
+                elif not isinstance(v, str) or not lo <= len(v) <= hi:
                     return self.reply({"v": 1, "ok": False, "err": f"{k}: length must be {lo}-{hi}"})
             self.nvs.update(cfg); return self.reply({"v": 1, "ok": True})
         self.reply({"v": 1, "ok": False, "err": "unknown cmd"})
@@ -42,6 +46,11 @@ class T(unittest.TestCase):
         self.assertFalse(vp.transact(self.d, "provision", cfg={"bogus": "1"})["ok"])
         self.assertFalse(vp.transact(self.d, "provision", cfg={"ap_pass": "short"})["ok"])
         self.assertFalse(vp.transact(self.d, "provision", cfg={"api_token": "x" * 129})["ok"])
+    def test_ble_pin(self):
+        self.assertTrue(vp.transact(self.d, "provision", cfg={"ble_pin": 482913})["ok"])
+        self.assertEqual(vp.transact(self.d, "get")["cfg"]["ble_pin"], "***")
+        self.assertFalse(vp.transact(self.d, "provision", cfg={"ble_pin": 1000000})["ok"])
+        self.assertFalse(vp.transact(self.d, "provision", cfg={"ble_pin": "482913"})["ok"])
     def test_no_reply(self):
         with self.assertRaises(TimeoutError): vp.read_reply(io.BytesIO(b"log only\n").readline)
 

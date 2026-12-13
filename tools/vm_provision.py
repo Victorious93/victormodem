@@ -36,7 +36,7 @@ def main(argv):
             cfg = {}
             for a in argv[3:]:
                 k, v = a.split("=", 1)
-                cfg[k] = int(v) if k == "hub_baud" else v
+                cfg[k] = int(v) if k in ("hub_baud", "ble_pin") else v
             r = transact(p, cmd, cfg=cfg)
         else:
             r = transact(p, cmd)
