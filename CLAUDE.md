@@ -46,19 +46,10 @@ cd android && ./gradlew assembleDebug     # companion app
 
 ## Known gaps (found 2026-12-12)
 
-- **Default credentials work until a device is provisioned.** `include/config.h` compiles in `WIFI_AP_PASS
-  "changeme123"` and `API_TOKEN "change-this-token"`, and `cfg_api_token()` falls back to them when NVS has no
-  token. Because the repo is public, anyone in Wi-Fi or BLE range of an unprovisioned box can join its access point
-  and place calls or send texts. The hub does the same: with no `config.toml` it listens on `0.0.0.0:8080` with the
-  default token. A safer default is to refuse every command until provisioned (or generate a random token on first
-  boot and show it only over USB), and to have the hub refuse to start with the default token.
-- **BLE has no pairing.** The token crosses the BLE link in clear text. README roadmap item 4 (LE Secure Connections
-  passkey, per-device token) covers this.
-- **No CI.** Nothing builds the firmware, runs the hub tests or builds the APK on a PR. A workflow running the four
-  commands above would catch breakage.
+- **Fixed 2026-12-13:** default credentials (#7: the box refuses commands until `api_token` is provisioned, and the
+  AP needs `ap_pass` too), missing CI (#7), the hub's non-constant-time token compare (#7), and BLE without pairing. BLE now stays off until `ble_pin` is provisioned,
+  and RX/TX need an LE Secure Connections link paired with that passkey. Pairing has not been tried on hardware yet.
 - **No licence file.** The README asks people to open an issue before reusing the code.
-- The hub's JSON path (`service.py`) compares the token with `!=`, while the REST and WebSocket paths use
-  `hmac.compare_digest`. Use the constant-time compare everywhere.
 
 ---
 *Victorious Framework*
