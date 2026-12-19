@@ -135,7 +135,7 @@ Before use, provision the box over USB (see *Fleet USB provisioning*): until an 
 ## Roadmap
 1. **Audio path.** Today, call audio goes to the modem's own analog/PCM audio pins (handset or speaker). Next is the modem PCM/I2S feeding the ESP32-S3 I2S, then streaming to the phone (BLE has too little bandwidth for good audio, so use Wi-Fi with Opus or G.711 over WS/RTP). The alternative is a Bluetooth Classic HFP module, since the S3 has no BR/EDR.
 2. **PPPoS.** Move to ESP-IDF `esp_modem` with CMUX so data (PPP) and AT control share the UART. Then the ESP32 can route phone traffic over LTE (Wi-Fi AP + NAPT).
-3. SMS: PDU mode, UCS2/emoji, concatenated messages, a store on NVS/SD, and delivery reports.
+3. SMS: PDU mode, UCS2/emoji, concatenated messages, a store on NVS/SD, and delivery reports. (Started: the hub has a PDU codec, `hub/victormodem_hub/sms_pdu.py`, with GSM 7-bit, UCS2, split and reassembly, tested offline. It is not switched on yet: the hub stays in text mode until PDU mode is tried on a real modem.)
 4. Security: an optional WPA3 AP. (Done: per-device token in NVS, and BLE pairing with a provisioned passkey over LE Secure Connections.)
 5. Reliability: modem watchdog and re-init, network registration events, low-power mode with RI wake, OTA updates.
 6. **Companion Android app** (Kotlin + Jetpack Compose, neon-ring theme): BLE/WS client, dialer, in-call screen, SMS threads, notifications via a foreground service, signal and data dashboard, and later audio streaming and Android `ConnectionService` integration.
