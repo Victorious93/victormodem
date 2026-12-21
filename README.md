@@ -25,7 +25,7 @@
 - **Firmware:** PlatformIO environments listed below (`pio run -e <env>`).
 - **Android app:** `cd android && ./gradlew assembleDebug`. No release APK has been published.
 
-Don Victor's second phone line in a box: an **ESP32-S3** drives a **cellular modem** (SIMCom SIM7600, SIMCom A7670, or Quectel EC25) with **its own SIM**. Your phone connects over **BLE** or **Wi-Fi** to place and answer calls, send and receive SMS, and use the modem's data connection.
+Victorious's second phone line in a box: an **ESP32-S3** drives a **cellular modem** (SIMCom SIM7600, SIMCom A7670, or Quectel EC25) with **its own SIM**. Your phone connects over **BLE** or **Wi-Fi** to place and answer calls, send and receive SMS, and use the modem's data connection.
 
 Two first-class builds share **one phone protocol** (BLE GATT + Wi-Fi HTTP/WebSocket JSON, see *Protocol*), so the Android app doesn't change between them:
 
@@ -219,7 +219,7 @@ Build: `cd android && ./gradlew assembleDebug` → `app/build/outputs/apk/debug/
 
 ## Victorious fleet
 
-VictorModem is part of the [Victorious Framework](https://victorious-framework.pages.dev), a family of Android and PC tools by Don Victor. **Every app works standalone; fleet integrations are optional** and never required.
+VictorModem is part of the [Victorious Framework](https://victorious-framework.pages.dev), a family of Android and PC tools by Victorious. **Every app works standalone; fleet integrations are optional** and never required.
 
 Related: [VictorLaunch](https://github.com/Victorious93/victorlaunch) (fleet launcher and theme provider), [droidcommand-AI](https://github.com/Victorious93/droidcommand-AI) (fleet controller), [victorious-fleet](https://github.com/Victorious93/victorious-fleet) (index of all fleet apps). The full roster lives in [victorious-fleet](https://github.com/Victorious93/victorious-fleet), and live status is in [fleet-manifest](https://github.com/Victorious93/fleet-manifest).
 

@@ -1,6 +1,6 @@
 # Design proposal: Victorious Mesh relay nodes
 
-Status: Draft · Author: Don Victor · Date: 2026-10-20
+Status: Draft · Author: Victorious · Date: 2026-10-20
 
 Goal: cheap ESP32 relay nodes that move **end-to-end encrypted** messages and small files between phones running Victorious Mesh (`com.victorious.mesh`, BSD) with no Wi-Fi or cell service. Radios: LoRa (SX1262, US 915 MHz) and/or ESP-NOW. Optional uplink through a VictorModem (ESP32-S3 + cellular modem, firmware in this repo). The phone talks to a node over BLE, or over Wi-Fi like the existing VictorModem API (BLE GATT service `7a1c0001-5e5f-4d1b-9c3a-56c7f0a0b001`, WebSocket on port 81, JSON).
 
