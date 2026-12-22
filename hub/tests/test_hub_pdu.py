@@ -128,3 +128,14 @@ def test_incoming_long_text_is_joined_before_the_event(cfg, tmp_path):
 def test_config_rejects_unknown_sms_mode():
     with pytest.raises(ConfigError):
         validate(Config(token=TOKEN, sms_mode="binary"))
+
+
+def test_status_reports_the_longest_text(cfg, tmp_path):
+    async def t():
+        fm, at, hub, _ = await mk(cfg)
+        assert (await hub.status())["sms_max"] == 1530
+        text_cfg = Config(token=TOKEN, state_dir=str(tmp_path / "t"), data_backend="rndis", esp_enabled=False)
+        fm2 = FakeModem(); at2 = AtEngine(fm2); hub2 = Hub(at2, text_cfg); at2.start()
+        assert (await hub2.status())["sms_max"] == 160
+        await at.stop(); await at2.stop()
+    run(t())
