@@ -93,5 +93,6 @@ void status_get(ReplyFn r) {
   modem.enqueue("AT+CSQ", [acc](const AtResult& a){ *acc += a.lines; });
   modem.enqueue("AT+CREG?", [acc](const AtResult& a){ *acc += a.lines; });
   modem.enqueue("AT+COPS?", [acc, r](const AtResult& a){ *acc += a.lines;
-    r(reply(true, String("\"model\":\"") + modelName(modem.model()) + "\",\"raw\":\"" + jesc(*acc) + "\"")); });
+    // sms_max: longest text sms_send accepts (Protocol v0; the box runs text mode, so 160).
+    r(reply(true, String("\"model\":\"") + modelName(modem.model()) + "\",\"sms_max\":160,\"raw\":\"" + jesc(*acc) + "\"")); });
 }
