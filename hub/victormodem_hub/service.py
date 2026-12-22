@@ -214,7 +214,8 @@ class Hub:
         return _res(await self.at.cmd("AT$QCRMCALL=0,1", 15))
 
     async def status(self) -> dict:
-        out: dict[str, Any] = {"ok": True, "model": "SIM8262A", "call_state": self.call_state}
+        out: dict[str, Any] = {"ok": True, "model": "SIM8262A", "call_state": self.call_state,
+                               "sms_max": MAX_PDU_TEXT if self.pdu else 160}  # longest text sms_send accepts
         for k, c in (("csq", "AT+CSQ"), ("cereg", "AT+CEREG?"), ("c5greg", "AT+C5GREG?"),
                      ("cops", "AT+COPS?"), ("cpsi", "AT+CPSI?")):
             r = await self.at.cmd(c, 5)

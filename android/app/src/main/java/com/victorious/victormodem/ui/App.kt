@@ -87,7 +87,8 @@ fun SmsScreen(vm: ModemViewModel) {
     var to by remember { mutableStateOf("") }; var body by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(to, { to = it }, label = { Text("To") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(body, { if (it.length <= 160) body = it }, label = { Text("Message (${body.length}/160)") }, modifier = Modifier.fillMaxWidth())
+        val max = vm.smsMax
+        OutlinedTextField(body, { if (it.length <= max) body = it }, label = { Text("Message (${body.length}/$max)") }, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonButton("Send") { if (to.isNotBlank() && body.isNotBlank()) { vm.sendSms(to, body); body = "" } }
             NeonButton("Refresh inbox") { vm.refreshInbox() } }
