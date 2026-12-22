@@ -111,12 +111,12 @@ Request: `{"id":1,"token":"…","cmd":"dial","number":"+15551234567"}`
 |---|---|
 | `dial` | `number` |
 | `answer` / `hangup` | none |
-| `sms_send` | `number`, `text` (1–160 GSM chars) |
+| `sms_send` | `number`, `text` (1–160 GSM chars; up to `sms_max` with emoji and any language on a hub in PDU mode) |
 | `sms_read` | `index` |
 | `sms_list` | `filter` (`ALL`, `REC UNREAD`, …) |
 | `data_up` / `data_down` | `apn` (optional) |
 | `http_get` | `host`, `port`, `path` (demonstrates the modem's TCP stack) |
-| `status` | returns model, CSQ, CREG, COPS |
+| `status` | returns model, CSQ, CREG, COPS, and `sms_max` (longest text `sms_send` accepts: 160, or 1530 on a hub in PDU mode) |
 
 Response: `{"type":"response","id":1,"result":{"ok":true,...}}`
 

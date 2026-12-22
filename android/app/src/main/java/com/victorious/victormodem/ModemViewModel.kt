@@ -22,6 +22,8 @@ class ModemViewModel(app: Application) : AndroidViewModel(app) {
     var statusLine by mutableStateOf("Disconnected")
     var callState by mutableStateOf("idle")
     var status by mutableStateOf<JSONObject?>(null)
+    /** Longest text the box accepts, from its status (Protocol v0 sms_max). 160 until it says otherwise. */
+    val smsMax: Int get() = smsMaxFrom(status)
     val inbox = mutableStateListOf<Sms>()
     val log = mutableStateListOf<String>()
     private var transport: Transport? = null
@@ -102,3 +104,6 @@ class ModemViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { ctx.getSystemService(NotificationManager::class.java).notify(id, n) }
     }
 }
+
+/** sms_max from a status reply, kept between 1 and 1530; 160 when absent (older firmware or hub). */
+internal fun smsMaxFrom(status: JSONObject?): Int = (status?.optInt("sms_max", 160) ?: 160).coerceIn(1, 1530)
