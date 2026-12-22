@@ -1,4 +1,4 @@
-# Victorious Framework — VictorModem CI: firmware builds, hub tests, provisioning protocol tests.
+# Victorious Framework — VictorModem CI: firmware builds, hub tests, provisioning protocol tests, Android debug build.
 name: CI
 
 on:
@@ -48,3 +48,18 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 -m unittest tests/test_provision.py
+
+  android:
+    name: Android app (debug build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
