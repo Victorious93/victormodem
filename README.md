@@ -76,6 +76,7 @@ Python 3.11+, FastAPI, pyserial. Config is at `/etc/victormodem/config.toml` (se
 - AT engine: one command in flight, URC dispatch (RING, +CLIP, +CMTI, NO CARRIER, VOICE CALL), `> ` prompt for CMGS, timeouts with recovery. `at_port = "auto"` probes `/dev/ttyUSB*` for a port that answers `AT`.
 - REST (header `Authorization: Bearer <token>`): `GET /api/status`, `POST /api/call/dial|answer|hangup`, `GET /api/calls`, `POST /api/sms`, `GET /api/sms[?filter=]`, `GET|DELETE /api/sms/{i}`, `POST /api/data/up|down`, `POST /api` (generic JSON protocol). WebSocket: `/ws?token=...` (requests + pushed events). `GET /healthz` needs no auth.
 - Data: `data_backend = "modemmanager"` (`mmcli --simple-connect`, QMI/MBIM) or `"rndis"` (`AT$QCRMCALL`).
+- SMS: `sms_mode = "text"` (default, 160 plain characters) or `"pdu"` (emoji, any language, long texts split into up to 10 parts; not yet tried on a modem).
 - Tests: `cd hub && pip install -e .[test] && pytest`. These use a scripted fake SIM8262A (`tests/fake_modem.py`).
 - If ModemManager is running, it may also probe the AT port. Pin the hub's port with a udev rule plus `ID_MM_PORT_IGNORE=1` on that one tty (keep the QMI/cdc-wdm port for MM).
 
@@ -135,7 +136,7 @@ Before use, provision the box over USB (see *Fleet USB provisioning*): until an 
 ## Roadmap
 1. **Audio path.** Today, call audio goes to the modem's own analog/PCM audio pins (handset or speaker). Next is the modem PCM/I2S feeding the ESP32-S3 I2S, then streaming to the phone (BLE has too little bandwidth for good audio, so use Wi-Fi with Opus or G.711 over WS/RTP). The alternative is a Bluetooth Classic HFP module, since the S3 has no BR/EDR.
 2. **PPPoS.** Move to ESP-IDF `esp_modem` with CMUX so data (PPP) and AT control share the UART. Then the ESP32 can route phone traffic over LTE (Wi-Fi AP + NAPT).
-3. SMS: PDU mode, UCS2/emoji, concatenated messages, a store on NVS/SD, and delivery reports. (Started: the hub has a PDU codec, `hub/victormodem_hub/sms_pdu.py`, with GSM 7-bit, UCS2, split and reassembly, tested offline. It is not switched on yet: the hub stays in text mode until PDU mode is tried on a real modem.)
+3. SMS: PDU mode, UCS2/emoji, concatenated messages, a store on NVS/SD, and delivery reports. (Started: the hub has a PDU codec, `hub/victormodem_hub/sms_pdu.py`, with GSM 7-bit, UCS2, split and reassembly, tested offline. The hub can use it now: set `sms_mode = "pdu"` in its config for emoji, any language and texts up to 10 parts, sent part by part and joined again on receive. Text mode stays the default until PDU mode is tried on a real modem.)
 4. Security: an optional WPA3 AP. (Done: per-device token in NVS, and BLE pairing with a provisioned passkey over LE Secure Connections.)
 5. Reliability: modem watchdog and re-init, network registration events, low-power mode with RI wake, OTA updates.
 6. **Companion Android app** (Kotlin + Jetpack Compose, neon-ring theme): BLE/WS client, dialer, in-call screen, SMS threads, notifications via a foreground service, signal and data dashboard, and later audio streaming and Android `ConnectionService` integration.

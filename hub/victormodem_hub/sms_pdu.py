@@ -6,8 +6,8 @@ Pure Python, no modem I/O. Covers what text mode cannot do well:
 * concatenated messages (8-bit and 16-bit reference UDH), both splitting on send and reassembly on receive;
 * SMS-SUBMIT encoding for ``AT+CMGS=<len>`` in PDU mode and SMS-DELIVER decoding for ``+CMGR``/``+CMGL``/``+CMT``.
 
-It is not wired into the AT service yet: the hub still runs in text mode (``AT+CMGF=1``) until PDU mode has been
-tried against a real modem. Nothing here sends anything.
+The hub uses it when ``sms_mode = "pdu"`` is set in its config. The default stays text mode (``AT+CMGF=1``) until
+PDU mode has been tried against a real modem. Nothing here sends anything.
 """
 from __future__ import annotations
 

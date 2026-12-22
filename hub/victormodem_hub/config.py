@@ -20,6 +20,7 @@ class Config:
     esp_enabled: bool = True
     apn: str = "vzwinternet"         # Visible/Total Wireless on Verizon; check your plan
     data_backend: str = "modemmanager"  # modemmanager | rndis | none
+    sms_mode: str = "text"           # text (AT+CMGF=1, 160 plain chars) | pdu (AT+CMGF=0: emoji, any language, long texts)
     state_dir: str = "/var/lib/victormodem"
     host: str = "0.0.0.0"
     port: int = 8080
@@ -43,3 +44,5 @@ def validate(cfg: Config) -> None:
         raise ConfigError("token is the published example value: replace it (e.g. openssl rand -hex 24)")
     if len(t) < MIN_TOKEN_LEN:
         raise ConfigError(f"token is shorter than {MIN_TOKEN_LEN} characters")
+    if cfg.sms_mode not in ("text", "pdu"):
+        raise ConfigError('sms_mode must be "text" or "pdu"')
