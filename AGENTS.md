@@ -6,7 +6,11 @@ Rules for any coding agent working in this repo.
 
 Concrete work an agent can pick up. Re-check the default branch, open pull requests, and these sources before starting, because another agent may already be on the item.
 
-- No open issue is filed. Read `README.md` and the open pull requests, then pick the next unfinished item recorded there and name it in your pull request.
+- Audio path. Today, call audio goes to the modem's own analog/PCM audio pins (handset or speaker). Next is the modem PCM/I2S feeding the ESP32-S3 I2S, then streaming to the phone (BLE has too little bandwidth for good audio, so use Wi-Fi with Opus or G.711 o... (from `README.md`)
+- PPPoS. Move to ESP-IDF `esp_modem` with CMUX so data (PPP) and AT control share the UART. Then the ESP32 can route phone traffic over LTE (Wi-Fi AP + NAPT). (from `README.md`)
+- SMS: PDU mode, UCS2/emoji, concatenated messages, a store on NVS/SD, and delivery reports. (Started: the hub has a PDU codec, `hub/victormodem_hub/sms_pdu.py`, with GSM 7-bit, UCS2, split and reassembly, tested offline. The hub can use it now: set `sms_mode... (from `README.md`)
+- Reliability: modem watchdog and re-init, network registration events, low-power mode with RI wake, OTA updates. (from `README.md`)
+- Companion Android app (Kotlin + Jetpack Compose, neon-ring theme): BLE/WS client, dialer, in-call screen, SMS threads, notifications via a foreground service, signal and data dashboard, and later audio streaming and Android `ConnectionService` integration. (from `README.md`)
 
 ## Fleet rules for coding agents
 
